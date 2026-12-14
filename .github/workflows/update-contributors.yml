@@ -1,21 +1,18 @@
 name: Update Contributors
 
 on:
-  pull_request_target:
-    types:
-      - closed
+  push:
     branches:
       - main
 
 permissions:
   contents: write
+  pull-requests: read
   actions: write
 
 jobs:
   update-contributor:
-    if: >
-      github.event.pull_request.merged == true &&
-      github.event.pull_request.user.type == 'User'
+    concurrency: update-book-contributors
     runs-on: ubuntu-latest
 
     steps:
@@ -24,11 +21,18 @@ jobs:
         with:
           ref: main
 
-      - name: Update contributor list
+      - name: Update contributors from merged pull requests
         env:
-          CONTRIBUTOR_LOGIN: ${{ github.event.pull_request.user.login }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: python3 scripts/update_contributors.py
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls?state=closed&base=main&per_page=100" \
+            --jq '.[] | select(.merged_at and .user.type == "User") | .user.login' |
+            sort -u |
+            while IFS= read -r login; do
+              CONTRIBUTOR_LOGIN="$login" python3 scripts/update_contributors.py
+            done
 
       - name: Detect changes
         id: changes
@@ -47,11 +51,9 @@ jobs:
 
       - name: Commit contributor update
         if: steps.changes.outputs.changed == 'true'
-        env:
-          CONTRIBUTOR_LOGIN: ${{ github.event.pull_request.user.login }}
         run: |
           git add book/index.md
-          git commit -m "Add contributor @$CONTRIBUTOR_LOGIN"
+          git commit -m "Update book contributors"
 
       - name: Push contributor update
         if: steps.changes.outputs.changed == 'true'

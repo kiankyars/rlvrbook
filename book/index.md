@@ -65,6 +65,7 @@ I also acknowledge the wonderful developers of Excalidraw, which I used for this
 ## [GitHub Contributors](https://github.com/kiankyars/rlvrbook?tab=contributing-ov-file)
 
 <!-- contributors:start -->
+- [Chris Khoo](https://github.com/khooeee)
 - [Yaroslav Petrashko](https://github.com/YaroslavPetrashko)
 <!-- contributors:end -->
 
